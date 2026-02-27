@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Virtual ID - Arkride ID</title>
+  <link rel="stylesheet" href="/css/app.css?v=20260227a" />
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .container { padding: 0 !important; }
+      .panel { border: 0 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body data-requires-master="1">
+  <div class="app-shell no-print">
+    <aside class="sidebar" aria-label="Primary">
+      <div class="sidebar-header">
+        <a class="sidebar-brand" href="/" aria-label="Arkride ID">
+          <span class="brand-text">Arkride ID</span>
+          <span class="brand-mark" aria-hidden="true">
+            <img class="brand-logo" src="/img/logo.svg" alt="" />
+          </span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="/students.html" title="Students">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 18a4 4 0 0 0-8 0" />
+              <circle cx="12" cy="10" r="3" />
+              <path d="M19 20v-1a4 4 0 0 0-3-3.85" />
+              <path d="M5 20v-1a4 4 0 0 1 3-3.85" />
+            </svg>
+          </span>
+          <span class="nav-label">Students</span>
+        </a>
+        <a href="/id-templates.html" title="ID Templates">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M7 8h10" />
+              <path d="M7 12h6" />
+            </svg>
+          </span>
+          <span class="nav-label">ID Templates</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btnThemeToggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+        </button>
+        <span id="masterModeBadge" class="pill nav-label" style="display:none;">MASTER</span>
+        <button id="btnMasterLogout" class="sidebar-action" type="button" title="Logout" style="display:none;">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 17l5-5-5-5" />
+              <path d="M15 12H3" />
+              <path d="M21 3v18" />
+            </svg>
+          </span>
+          <span class="nav-label">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="btnSidebarToggle" class="icon-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16" />
+            <path d="M4 12h16" />
+            <path d="M4 18h16" />
+          </svg>
+        </button>
+        <div class="topbar-title">Student Virtual ID</div>
+      </header>
+
+      <div class="container">
+        <div class="page-content" style="opacity:1; transform:none;">
+          <div class="panel">
+            <div class="h1">Student Virtual ID</div>
+            <div class="sub">Choose a template, then print.</div>
+
+            <div class="row" style="margin-top: 12px; align-items:flex-end;">
+              <div class="field" style="flex: 1 1 320px;">
+                <label>Template</label>
+                <select id="selTpl">
+                  <option value="">Loading...</option>
+                </select>
+              </div>
+              <button id="btnPrint" type="button">Print</button>
+            </div>
+
+            <div id="status" class="status" style="display:none; margin-top: 12px;"></div>
+
+            <div class="id-canvas-wrap" style="margin-top: 12px;">
+              <div id="idCanvas" class="id-canvas"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script defer src="/js/shell.js?v=20260227a"></script>
+  <script>
+  (function() {
+    const CANVAS_W = 506;
+    const CANVAS_H = 319;
+
+    const elCanvas = document.getElementById('idCanvas');
+    const selTpl = document.getElementById('selTpl');
+    const status = document.getElementById('status');
+
+    function setStatus(ok, msg) {
+      if (!status) return;
+      status.style.display = 'block';
+      status.classList.remove('ok', 'err');
+      status.classList.add(ok ? 'ok' : 'err');
+      status.textContent = msg || '';
+    }
+
+    async function fetchJson(url, opts) {
+      const res = await fetch(url, opts);
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const msg = (data && data.error) ? data.error : ('http_' + res.status);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function formatFullName(s) {
+      const sn = String(s.surname || '').trim();
+      const fn = String(s.first_name || '').trim();
+      const mn = String(s.middle_name || '').trim();
+      const sf = String(s.suffix || '').trim();
+      if (!sn || !fn) return '';
+      let out = sn + ', ' + fn;
+      if (mn) out += ' ' + mn.charAt(0).toUpperCase() + '.';
+      if (sf) out += ' ' + sf;
+      return out;
+    }
+
+    function varValue(v, s) {
+      if (v === 'full_name') return formatFullName(s);
+      return String(s && s[v] != null ? s[v] : '');
+    }
+
+    function applyBackground(bg) {
+      if (!elCanvas) return;
+      elCanvas.style.width = CANVAS_W + 'px';
+      elCanvas.style.height = CANVAS_H + 'px';
+      elCanvas.style.backgroundColor = String((bg && bg.color) || '#ffffff');
+      if (bg && bg.image_data_url) {
+        elCanvas.style.backgroundImage = 'url(' + String(bg.image_data_url) + ')';
+        elCanvas.style.backgroundSize = 'cover';
+        elCanvas.style.backgroundPosition = 'center';
+      } else {
+        elCanvas.style.backgroundImage = 'none';
+      }
+    }
+
+    function render(template, student) {
+      if (!elCanvas) return;
+      elCanvas.innerHTML = '';
+
+      const bg = template && template.background ? template.background : { color: '#ffffff', image_data_url: '' };
+      applyBackground(bg);
+
+      const els = Array.isArray(template && template.elements) ? template.elements : [];
+      const sorted = [...els].sort((a, b) => Number(a.z || 0) - Number(b.z || 0));
+
+      for (const e of sorted) {
+        const d = document.createElement('div');
+        d.className = 'id-el';
+        d.style.left = (e.x || 0) + 'px';
+        d.style.top = (e.y || 0) + 'px';
+        d.style.width = (e.w || 0) + 'px';
+        d.style.height = (e.h || 0) + 'px';
+        d.style.zIndex = String(e.z || 1);
+
+        if (e.type === 'text') {
+          d.style.display = 'flex';
+          d.style.alignItems = 'center';
+          d.style.padding = '2px 4px';
+          d.style.whiteSpace = 'nowrap';
+          d.style.overflow = 'hidden';
+          d.style.textOverflow = 'ellipsis';
+          d.style.fontSize = (e.font || 16) + 'px';
+          d.style.color = e.color || '#111827';
+          d.textContent = (e.text && String(e.text).trim()) ? String(e.text) : varValue(e.var, student);
+        }
+
+        if (e.type === 'photo') {
+          d.classList.add('id-el-photo');
+          const img = document.createElement('img');
+          img.alt = '';
+          img.src = student.photo_data_url || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="160"><rect width="100%" height="100%" fill="rgba(0,0,0,0.06)"/><text x="50%" y="50%" font-size="16" font-family="Arial" fill="rgba(0,0,0,0.35)" dominant-baseline="middle" text-anchor="middle">PHOTO</text></svg>');
+          d.appendChild(img);
+        }
+
+        elCanvas.appendChild(d);
+      }
+    }
+
+    let student = null;
+    let templates = [];
+
+    async function loadStudent() {
+      const url = new URL(window.location.href);
+      const studentId = String(url.searchParams.get('student_id') || '').trim();
+      if (!studentId) throw new Error('student_id_required');
+      const data = await fetchJson('/api/students/get?student_id=' + encodeURIComponent(studentId));
+      student = data.student;
+    }
+
+    async function loadTemplates() {
+      const data = await fetchJson('/api/id-templates/list');
+      templates = Array.isArray(data && data.templates) ? data.templates : [];
+      if (!selTpl) return;
+      selTpl.innerHTML = '';
+      for (const t of templates) {
+        const opt = document.createElement('option');
+        opt.value = t.template_id;
+        opt.textContent = t.name;
+        selTpl.appendChild(opt);
+      }
+    }
+
+    async function loadAndRender() {
+      if (!student) await loadStudent();
+      await loadTemplates();
+      if (!templates.length) {
+        setStatus(false, 'No templates found. Create one first.');
+        return;
+      }
+
+      const url = new URL(window.location.href);
+      const tid = String(url.searchParams.get('template_id') || '').trim();
+      if (tid) selTpl.value = tid;
+
+      await refreshRender();
+      if (status) status.style.display = 'none';
+    }
+
+    async function refreshRender() {
+      const tid = String((selTpl && selTpl.value) || '').trim();
+      if (!tid) return;
+      const data = await fetchJson('/api/id-templates/get?template_id=' + encodeURIComponent(tid));
+      const tplRow = data && data.template ? data.template : null;
+      if (!tplRow) throw new Error('template_not_found');
+      const parsed = JSON.parse(String(tplRow.template_json || '{}'));
+      render(parsed, student);
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('template_id', tid);
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    if (selTpl) selTpl.addEventListener('change', () => refreshRender().catch(e => setStatus(false, e.message)));
+
+    const btnPrint = document.getElementById('btnPrint');
+    if (btnPrint) btnPrint.addEventListener('click', () => window.print());
+
+    loadAndRender().catch(e => setStatus(false, e && e.message ? e.message : String(e)));
+  })();
+  </script>
+</body>
+</html>

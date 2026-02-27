@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ID Template Editor - Arkride ID</title>
+  <link rel="stylesheet" href="/css/app.css?v=20260227a" />
+</head>
+<body data-requires-master="1">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary">
+      <div class="sidebar-header">
+        <a class="sidebar-brand" href="/" aria-label="Arkride ID">
+          <span class="brand-text">Arkride ID</span>
+          <span class="brand-mark" aria-hidden="true">
+            <img class="brand-logo" src="/img/logo.svg" alt="" />
+          </span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="/id-templates.html" title="ID Templates">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M7 8h10" />
+              <path d="M7 12h6" />
+            </svg>
+          </span>
+          <span class="nav-label">ID Templates</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btnThemeToggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+        </button>
+        <span id="masterModeBadge" class="pill nav-label" style="display:none;">MASTER</span>
+        <button id="btnMasterLogout" class="sidebar-action" type="button" title="Logout" style="display:none;">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 17l5-5-5-5" />
+              <path d="M15 12H3" />
+              <path d="M21 3v18" />
+            </svg>
+          </span>
+          <span class="nav-label">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="btnSidebarToggle" class="icon-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16" />
+            <path d="M4 12h16" />
+            <path d="M4 18h16" />
+          </svg>
+        </button>
+        <div class="topbar-title">ID Template Editor</div>
+      </header>
+
+      <div class="container">
+        <div class="page-content" style="opacity:1; transform:none;">
+          <div class="panel">
+            <div class="h1" style="margin-bottom: 6px;">ID Template Editor</div>
+            <div class="sub">Drag variables onto the CR80 canvas, position and resize, then save.</div>
+
+            <div class="row" style="margin-top: 12px; align-items: flex-end;">
+              <div class="field" style="flex: 2 1 360px;">
+                <label>Template Name</label>
+                <input id="tplName" placeholder="e.g., School ID Front" />
+              </div>
+              <div class="field" style="flex: 1 1 260px;">
+                <label>Background Color</label>
+                <input id="bgColor" type="color" value="#ffffff" />
+              </div>
+              <div class="field" style="flex: 1 1 260px;">
+                <label>Background Image</label>
+                <input id="bgImage" type="file" accept="image/*" />
+              </div>
+              <button id="btnSaveTpl" type="button">Save</button>
+              <button id="btnBack" type="button" class="secondary">Back</button>
+            </div>
+
+            <div id="editorStatus" class="status" style="display:none; margin-top: 12px;"></div>
+
+            <div class="id-editor-shell" style="margin-top: 12px;">
+              <div class="panel">
+                <div class="h2">Ready-made</div>
+                <div class="sub">Start with a preset layout.</div>
+                <div style="margin-top: 10px; display:flex; flex-direction: column; gap: 8px;">
+                  <button id="btnPresetSimple" type="button" class="secondary">Simple Template</button>
+                  <button id="btnPresetStudentPhoto" type="button" class="secondary">Photo + Name Template</button>
+                </div>
+
+                <div class="h2" style="margin-top: 14px;">Variables</div>
+                <div class="sub">Click to add to canvas.</div>
+                <div class="id-palette" style="margin-top: 10px;">
+                  <button type="button" class="secondary" data-add-var="full_name">Full Name</button>
+                  <button type="button" class="secondary" data-add-var="lrn">LRN</button>
+                  <button type="button" class="secondary" data-add-var="student_id">Student ID</button>
+                  <button type="button" class="secondary" data-add-var="grade_level">Grade Level</button>
+                  <button type="button" class="secondary" data-add-var="section">Section</button>
+                  <button type="button" class="secondary" data-add-var="school_year">School Year</button>
+                  <button type="button" class="secondary" data-add-var="emergency_contact_number">Contact Number</button>
+                  <button type="button" class="secondary" id="btnAddPhoto">Photo</button>
+                </div>
+              </div>
+
+              <div class="id-canvas-wrap">
+                <div class="sub" style="margin-top: 0;">CR80 size preview (3.375in x 2.125in ratio)</div>
+                <div id="idCanvas" class="id-canvas" style="margin-top: 10px;"></div>
+                <div style="margin-top: 10px; display:flex; gap: 8px; flex-wrap: wrap;">
+                  <button id="btnDeleteEl" type="button" class="secondary">Delete Selected</button>
+                  <button id="btnBringFront" type="button" class="secondary">Bring to Front</button>
+                  <button id="btnSendBack" type="button" class="secondary">Send to Back</button>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="h2">Properties</div>
+                <div class="sub">Edit selected element.</div>
+
+                <div class="row" style="margin-top: 10px;">
+                  <div class="field" style="flex: 1 1 120px;">
+                    <label>X</label>
+                    <input id="propX" type="number" />
+                  </div>
+                  <div class="field" style="flex: 1 1 120px;">
+                    <label>Y</label>
+                    <input id="propY" type="number" />
+                  </div>
+                </div>
+
+                <div class="row" style="margin-top: 10px;">
+                  <div class="field" style="flex: 1 1 120px;">
+                    <label>W</label>
+                    <input id="propW" type="number" />
+                  </div>
+                  <div class="field" style="flex: 1 1 120px;">
+                    <label>H</label>
+                    <input id="propH" type="number" />
+                  </div>
+                </div>
+
+                <div class="row" style="margin-top: 10px;">
+                  <div class="field" style="flex: 1 1 160px;">
+                    <label>Font Size</label>
+                    <input id="propFont" type="number" />
+                  </div>
+                  <div class="field" style="flex: 1 1 160px;">
+                    <label>Color</label>
+                    <input id="propColor" type="color" value="#111827" />
+                  </div>
+                </div>
+
+                <div class="row" style="margin-top: 10px;">
+                  <div class="field" style="flex: 1 1 260px;">
+                    <label>Text (for text elements)</label>
+                    <input id="propText" placeholder="Optional override" />
+                  </div>
+                </div>
+
+                <div class="sub" style="margin-top: 12px;">
+                  Tip: Use your browser Print (Ctrl+P) on a student ID page once templates are ready.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script defer src="/js/shell.js?v=20260227a"></script>
+  <script>
+  (function() {
+    const CANVAS_W = 506;
+    const CANVAS_H = 319;
+
+    const sampleStudent = {
+      student_id: 'STU-0001',
+      lrn: '123456789012',
+      surname: 'Dela Cruz',
+      first_name: 'Juan',
+      middle_name: 'Santos',
+      suffix: '',
+      grade_level: 'Grade 10',
+      section: 'Charity',
+      school_year: '2026-2027',
+      emergency_contact_number: '0917-000-0000',
+      photo_data_url: '',
+    };
+
+    function formatFullName(s) {
+      const sn = String(s.surname || '').trim();
+      const fn = String(s.first_name || '').trim();
+      const mn = String(s.middle_name || '').trim();
+      const sf = String(s.suffix || '').trim();
+      if (!sn || !fn) return String(s.full_name || '').trim();
+      let out = sn + ', ' + fn;
+      if (mn) out += ' ' + mn.charAt(0).toUpperCase() + '.';
+      if (sf) out += ' ' + sf;
+      return out;
+    }
+
+    function varValue(v, s) {
+      if (v === 'full_name') return formatFullName(s);
+      return String(s && s[v] != null ? s[v] : '');
+    }
+
+    function makeId() {
+      return crypto.randomUUID();
+    }
+
+    const state = {
+      template_id: '',
+      name: '',
+      background: { color: '#ffffff', image_data_url: '' },
+      elements: [],
+      selected_id: '',
+    };
+
+    const elCanvas = document.getElementById('idCanvas');
+    const elName = document.getElementById('tplName');
+    const elBgColor = document.getElementById('bgColor');
+    const elBgImage = document.getElementById('bgImage');
+    const elStatus = document.getElementById('editorStatus');
+
+    function setStatus(ok, msg) {
+      if (!elStatus) return;
+      elStatus.style.display = 'block';
+      elStatus.classList.remove('ok', 'err');
+      elStatus.classList.add(ok ? 'ok' : 'err');
+      elStatus.textContent = msg || '';
+    }
+
+    async function fetchJson(url, opts) {
+      const res = await fetch(url, opts);
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const msg = (data && data.error) ? data.error : ('http_' + res.status);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function selectedEl() {
+      return state.elements.find(e => String(e.id) === String(state.selected_id));
+    }
+
+    function clamp(n, min, max) {
+      const x = Number(n);
+      if (!Number.isFinite(x)) return min;
+      return Math.max(min, Math.min(max, x));
+    }
+
+    function applyBackground() {
+      if (!elCanvas) return;
+      const bg = state.background || {};
+      elCanvas.style.backgroundColor = String(bg.color || '#ffffff');
+      if (bg.image_data_url) {
+        elCanvas.style.backgroundImage = 'url(' + String(bg.image_data_url) + ')';
+        elCanvas.style.backgroundSize = 'cover';
+        elCanvas.style.backgroundPosition = 'center';
+      } else {
+        elCanvas.style.backgroundImage = 'none';
+      }
+    }
+
+    function setSelected(id) {
+      state.selected_id = id || '';
+      render();
+      syncProps();
+    }
+
+    function addTextVar(varName) {
+      state.elements.push({
+        id: makeId(),
+        type: 'text',
+        var: String(varName),
+        text: '',
+        x: 24,
+        y: 24,
+        w: 220,
+        h: 30,
+        font: 18,
+        color: '#111827',
+        z: state.elements.length + 1,
+      });
+      setSelected(state.elements[state.elements.length - 1].id);
+    }
+
+    function addPhoto() {
+      state.elements.push({
+        id: makeId(),
+        type: 'photo',
+        var: 'photo_data_url',
+        x: 24,
+        y: 70,
+        w: 110,
+        h: 140,
+        z: state.elements.length + 1,
+      });
+      setSelected(state.elements[state.elements.length - 1].id);
+    }
+
+    function render() {
+      if (!elCanvas) return;
+      elCanvas.style.width = CANVAS_W + 'px';
+      elCanvas.style.height = CANVAS_H + 'px';
+      applyBackground();
+      elCanvas.innerHTML = '';
+
+      const els = [...state.elements].sort((a, b) => Number(a.z || 0) - Number(b.z || 0));
+      for (const e of els) {
+        const d = document.createElement('div');
+        d.className = 'id-el';
+        d.setAttribute('data-el-id', e.id);
+        d.style.left = (e.x || 0) + 'px';
+        d.style.top = (e.y || 0) + 'px';
+        d.style.width = (e.w || 0) + 'px';
+        d.style.height = (e.h || 0) + 'px';
+        d.style.zIndex = String(e.z || 1);
+
+        if (String(e.id) === String(state.selected_id)) {
+          d.classList.add('selected');
+        }
+
+        if (e.type === 'text') {
+          d.style.display = 'flex';
+          d.style.alignItems = 'center';
+          d.style.padding = '2px 4px';
+          d.style.whiteSpace = 'nowrap';
+          d.style.overflow = 'hidden';
+          d.style.textOverflow = 'ellipsis';
+          d.style.fontSize = (e.font || 16) + 'px';
+          d.style.color = e.color || '#111827';
+
+          const show = e.text && String(e.text).trim()
+            ? String(e.text)
+            : varValue(e.var, sampleStudent);
+
+          d.textContent = show;
+        }
+
+        if (e.type === 'photo') {
+          d.classList.add('id-el-photo');
+          d.classList.add('id-el');
+          const img = document.createElement('img');
+          img.alt = '';
+          img.src = sampleStudent.photo_data_url || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="160"><rect width="100%" height="100%" fill="rgba(0,0,0,0.06)"/><text x="50%" y="50%" font-size="16" font-family="Arial" fill="rgba(0,0,0,0.35)" dominant-baseline="middle" text-anchor="middle">PHOTO</text></svg>');
+          d.appendChild(img);
+        }
+
+        d.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          setSelected(e.id);
+          startDrag(ev, e.id);
+        });
+
+        elCanvas.appendChild(d);
+      }
+    }
+
+    let drag = null;
+
+    function startDrag(ev, id) {
+      const target = state.elements.find(x => String(x.id) === String(id));
+      if (!target) return;
+      drag = {
+        id: id,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        origX: Number(target.x || 0),
+        origY: Number(target.y || 0),
+      };
+      if (elCanvas && elCanvas.setPointerCapture) {
+        try { elCanvas.setPointerCapture(ev.pointerId); } catch {}
+      }
+    }
+
+    function onMove(ev) {
+      if (!drag) return;
+      const target = state.elements.find(x => String(x.id) === String(drag.id));
+      if (!target) return;
+
+      const dx = ev.clientX - drag.startX;
+      const dy = ev.clientY - drag.startY;
+
+      target.x = clamp(drag.origX + dx, 0, CANVAS_W - (target.w || 0));
+      target.y = clamp(drag.origY + dy, 0, CANVAS_H - (target.h || 0));
+      render();
+      syncProps();
+    }
+
+    function onUp() {
+      drag = null;
+    }
+
+    if (elCanvas) {
+      elCanvas.addEventListener('pointermove', onMove);
+      elCanvas.addEventListener('pointerup', onUp);
+      elCanvas.addEventListener('pointercancel', onUp);
+      elCanvas.addEventListener('click', (e) => {
+        if (e.target === elCanvas) setSelected('');
+      });
+    }
+
+    function syncProps() {
+      const e = selectedEl();
+      const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      if (!e) {
+        set('propX', '');
+        set('propY', '');
+        set('propW', '');
+        set('propH', '');
+        set('propFont', '');
+        set('propText', '');
+        return;
+      }
+      set('propX', String(e.x || 0));
+      set('propY', String(e.y || 0));
+      set('propW', String(e.w || 0));
+      set('propH', String(e.h || 0));
+      set('propFont', String(e.font || 16));
+      const c = document.getElementById('propColor');
+      if (c) c.value = String(e.color || '#111827');
+      set('propText', String(e.text || ''));
+    }
+
+    function wireProp(id, cb) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const e = selectedEl();
+        if (!e) return;
+        cb(e, el.value);
+        render();
+      });
+    }
+
+    wireProp('propX', (e, v) => { e.x = clamp(v, 0, CANVAS_W - (e.w || 0)); });
+    wireProp('propY', (e, v) => { e.y = clamp(v, 0, CANVAS_H - (e.h || 0)); });
+    wireProp('propW', (e, v) => { e.w = clamp(v, 10, CANVAS_W); });
+    wireProp('propH', (e, v) => { e.h = clamp(v, 10, CANVAS_H); });
+    wireProp('propFont', (e, v) => { e.font = clamp(v, 8, 96); });
+    wireProp('propText', (e, v) => { if (e.type === 'text') e.text = String(v || ''); });
+
+    const propColor = document.getElementById('propColor');
+    if (propColor) {
+      propColor.addEventListener('input', () => {
+        const e = selectedEl();
+        if (!e || e.type !== 'text') return;
+        e.color = String(propColor.value || '#111827');
+        render();
+      });
+    }
+
+    const btnDelete = document.getElementById('btnDeleteEl');
+    if (btnDelete) {
+      btnDelete.addEventListener('click', () => {
+        const id = String(state.selected_id || '').trim();
+        if (!id) return;
+        state.elements = state.elements.filter(e => String(e.id) !== id);
+        state.selected_id = '';
+        render();
+        syncProps();
+      });
+    }
+
+    const btnFront = document.getElementById('btnBringFront');
+    if (btnFront) {
+      btnFront.addEventListener('click', () => {
+        const e = selectedEl();
+        if (!e) return;
+        const maxZ = Math.max(0, ...state.elements.map(x => Number(x.z || 0)));
+        e.z = maxZ + 1;
+        render();
+      });
+    }
+
+    const btnSendBack = document.getElementById('btnSendBack');
+    if (btnSendBack) {
+      btnSendBack.addEventListener('click', () => {
+        const e = selectedEl();
+        if (!e) return;
+        const minZ = Math.min(1, ...state.elements.map(x => Number(x.z || 1)));
+        e.z = minZ - 1;
+        render();
+      });
+    }
+
+    const palette = document.querySelector('.id-palette');
+    if (palette) {
+      palette.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('button[data-add-var]') : null;
+        if (!btn) return;
+        addTextVar(btn.getAttribute('data-add-var'));
+      });
+    }
+
+    const btnPhoto = document.getElementById('btnAddPhoto');
+    if (btnPhoto) btnPhoto.addEventListener('click', () => addPhoto());
+
+    if (elBgColor) {
+      elBgColor.addEventListener('input', () => {
+        state.background.color = String(elBgColor.value || '#ffffff');
+        applyBackground();
+      });
+    }
+
+    if (elBgImage) {
+      elBgImage.addEventListener('change', async () => {
+        const f = elBgImage.files && elBgImage.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.background.image_data_url = String(reader.result || '');
+          applyBackground();
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    function applyPreset(kind) {
+      state.elements = [];
+      state.selected_id = '';
+      state.background.image_data_url = '';
+      state.background.color = '#ffffff';
+      if (elBgColor) elBgColor.value = '#ffffff';
+
+      if (kind === 'simple') {
+        addTextVar('full_name');
+        const e1 = selectedEl();
+        if (e1) {
+          e1.x = 150; e1.y = 40; e1.w = 330; e1.h = 40; e1.font = 22;
+        }
+        addPhoto();
+        const p = selectedEl();
+        if (p) {
+          p.x = 24; p.y = 24; p.w = 110; p.h = 140;
+        }
+        addTextVar('grade_level');
+        const g = selectedEl();
+        if (g) { g.x = 150; g.y = 90; g.w = 220; g.h = 28; g.font = 16; }
+        addTextVar('section');
+        const s = selectedEl();
+        if (s) { s.x = 150; s.y = 120; s.w = 220; s.h = 28; s.font = 16; }
+        setSelected('');
+      }
+
+      if (kind === 'photo') {
+        addPhoto();
+        const p = selectedEl();
+        if (p) { p.x = 24; p.y = 24; p.w = 120; p.h = 160; }
+        addTextVar('full_name');
+        const n = selectedEl();
+        if (n) { n.x = 160; n.y = 30; n.w = 320; n.h = 40; n.font = 22; }
+        addTextVar('lrn');
+        const l = selectedEl();
+        if (l) { l.x = 160; l.y = 80; l.w = 320; l.h = 28; l.font = 14; }
+        addTextVar('emergency_contact_number');
+        const c = selectedEl();
+        if (c) { c.x = 160; c.y = 110; c.w = 320; c.h = 28; c.font = 14; }
+        setSelected('');
+      }
+
+      render();
+      syncProps();
+    }
+
+    const btnPresetSimple = document.getElementById('btnPresetSimple');
+    if (btnPresetSimple) btnPresetSimple.addEventListener('click', () => applyPreset('simple'));
+
+    const btnPresetStudentPhoto = document.getElementById('btnPresetStudentPhoto');
+    if (btnPresetStudentPhoto) btnPresetStudentPhoto.addEventListener('click', () => applyPreset('photo'));
+
+    async function loadTemplate() {
+      const url = new URL(window.location.href);
+      const templateId = String(url.searchParams.get('template_id') || '').trim();
+      if (!templateId) {
+        applyPreset('simple');
+        return;
+      }
+
+      try {
+        const data = await fetchJson('/api/id-templates/get?template_id=' + encodeURIComponent(templateId));
+        const tpl = data && data.template ? data.template : null;
+        if (!tpl) throw new Error('not_found');
+
+        state.template_id = String(tpl.template_id || '');
+        state.name = String(tpl.name || '');
+        if (elName) elName.value = state.name;
+
+        const parsed = JSON.parse(String(tpl.template_json || '{}'));
+        state.background = parsed.background || { color: '#ffffff', image_data_url: '' };
+        state.elements = Array.isArray(parsed.elements) ? parsed.elements : [];
+        state.selected_id = '';
+
+        if (elBgColor) elBgColor.value = String(state.background.color || '#ffffff');
+
+        render();
+        syncProps();
+      } catch (e) {
+        setStatus(false, e && e.message ? e.message : String(e));
+        applyPreset('simple');
+      }
+    }
+
+    async function save() {
+      const name = String((elName && elName.value) ? elName.value : '').trim();
+      if (!name) {
+        setStatus(false, 'Template name is required.');
+        return;
+      }
+
+      const payload = {
+        template_id: state.template_id || null,
+        name: name,
+        school_id: null,
+        template_json: JSON.stringify({
+          canvas: { w: CANVAS_W, h: CANVAS_H },
+          background: state.background,
+          elements: state.elements,
+        }),
+      };
+
+      try {
+        const data = await fetchJson('/api/id-templates/save', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!data || !data.ok) throw new Error((data && data.error) ? data.error : 'save_failed');
+
+        state.template_id = String(data.template_id || state.template_id || '');
+        setStatus(true, 'Saved.');
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('template_id', state.template_id);
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {
+        setStatus(false, e && e.message ? e.message : String(e));
+      }
+    }
+
+    const btnSave = document.getElementById('btnSaveTpl');
+    if (btnSave) btnSave.addEventListener('click', () => save());
+
+    const btnBack = document.getElementById('btnBack');
+    if (btnBack) btnBack.addEventListener('click', () => {
+      window.location.href = '/id-templates.html';
+    });
+
+    if (elName) {
+      elName.addEventListener('input', () => {
+        state.name = String(elName.value || '').trim();
+      });
+    }
+
+    loadTemplate().catch(() => {});
+  })();
+  </script>
+</body>
+</html>
